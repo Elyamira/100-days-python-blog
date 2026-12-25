@@ -54,9 +54,35 @@ gravatar = Gravatar(app,
                     base_url=None)
 
 # CREATE DATABASE
+# CREATE DATABASE
 class Base(DeclarativeBase):
     pass
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL',"sqlite:///posts.db")
+
+
+# Configure database connection
+database_url = os.getenv("DATABASE_URL")
+
+if not database_url:
+    raise RuntimeError(
+        "DATABASE_URL environment variable is not configured"
+    )
+
+# Normalise Prisma Postgres URL for SQLAlchemy
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace(
+        "postgres://",
+        "postgresql://",
+        1
+    )
+
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+
+# Configure SQLAlchemy for serverless deployment
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_pre_ping": True,
+    "pool_recycle": 300,
+}
+
 db = SQLAlchemy(model_class=Base)
 db.init_app(app)
 
